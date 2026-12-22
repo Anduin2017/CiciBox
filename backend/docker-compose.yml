@@ -75,3 +75,36 @@ services:
       TZ: "${TZ:-Asia/Shanghai}"
     volumes:
       - ./data/homeassistant:/config
+
+  # 5. 可选（推荐进阶）：脱离 Home Assistant 的独立全链路流式语音网关（使用 --profile direct 启动）
+  #    直连 BOX-3 的 6053 端口，支持 LightHappier SSE -> 分句 -> Matcha TTS -> 流式 48kHz FLAC 边下边播。
+  #    启用前请先在 Home Assistant 中停用该 BOX-3 设备，避免两边同时接管。
+  cicibox-gateway:
+    profiles: ["direct"]
+    build:
+      context: ./cicibox-gateway
+    container_name: cicibox-gateway
+    restart: unless-stopped
+    ports:
+      - "${CICIBOX_GATEWAY_PORT:-10401}:10401"
+    environment:
+      TZ: "${TZ:-Asia/Shanghai}"
+      ESPHOME_HOST: "${BOX3_IP:-192.168.1.100}"
+      ESPHOME_PORT: "${BOX3_PORT:-6053}"
+      HTTP_HOST: "0.0.0.0"
+      HTTP_PORT: "10401"
+      PUBLIC_HTTP_BASE_URL: "${CICIBOX_PUBLIC_HTTP_BASE_URL:-http://192.168.1.10:10401}"
+      WYOMING_STT_HOST: "${CICIBOX_STT_HOST:-wyoming-whisper}"
+      WYOMING_STT_PORT: "${CICIBOX_STT_PORT:-10300}"
+      STT_LANGUAGE: "${WHISPER_LANGUAGE:-zh}"
+      WYOMING_TTS_HOST: "wyoming-bridge"
+      WYOMING_TTS_PORT: "10400"
+      TTS_VOICE: "${LOCAL_TTS_VOICE_NAME:-matcha-zh-en}"
+      LLM_BASE_URL: "${CICIBOX_LLM_BASE_URL:-http://lighthappier:5000/v1}"
+      LLM_API_KEY: "${CICIBOX_LLM_API_KEY:-}"
+      LLM_MODEL: "${CICIBOX_LLM_MODEL:-default}"
+      ENABLE_STREAMING_TTS: "true"
+      DEFAULT_VOLUME: "0.95"
+    depends_on:
+      - wyoming-bridge
+      - lighthappier

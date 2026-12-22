@@ -78,3 +78,12 @@
 - **现象**：v1 初版只用 Edge-TTS 合成中文正样本，配英文官方负样本训练，结果实测对着盒子说“小爱同学”、“拉上书房的窗帘”竟然有近一半（`9/19`）误唤醒。
 - **根因**：官方 25 GB 负样本以英文和环境噪声为主，模型偷懒学到了“**中文音素 / Edge-TTS 声学特征 = 唤醒**”的捷径。
 - **解决**：用**完全相同的合成器和声线**批量生成 1,668 条中文硬负样本并赋予高惩罚权重（`sampling_weight: 8.0, penalty_weight: 2.0`），重训 v2 后误触发率直接降到 **`0/23`**（详见 [WAKEWORD_TRAINING.md](WAKEWORD_TRAINING.md)）。
+
+---
+
+## 坑 9：脱离 HA 自建直连网关时，推送 16kHz WAV 报错 `ESP_ERR_NOT_SUPPORTED`
+
+- **现象**：使用 `aioesphomeapi` 直连 BOX-3 后，盒子成功拉取了网关返回的 `.wav` 文件，但在 `60ms` 内立刻报错退出无声音，串口日志显示 `Media reader encountered an error: ESP_ERR_NOT_SUPPORTED`。
+- **根因**：`esphome/cici-box3.yaml` 中 `speaker_media_player` 的 `announcement_pipeline` 声明了 `format: FLAC`、`sample_rate: 48000`、`num_channels: 1`，固件侧只启用了对应的 **48 kHz 单声道 FLAC** 解码管线。
+- **解决**（已内置在 `backend/cicibox-gateway/gateway.py`）：
+  - 使用常驻 `ffmpeg`（`-probesize 32 -analyzeduration 0 -fflags +nobuffer -compression_level 0 -frame_size 1152 -flush_packets 1 -avioflags direct -ar 48000 -ac 1 -f flac`）将 Matcha 产出的 16 kHz PCM 在 ~46ms 内实时转码为 48 kHz 单声道 FLAC，并通过 HTTP Chunked 流式推给 BOX-3，同时实现**首句到达立刻开口、长回答边想边播**。
