@@ -50,16 +50,17 @@
 
 ```json
 "micro": {
-  "probability_cutoff": 0.86,
-  "sliding_window_size": 5,
+  "probability_cutoff": 0.78,
+  "sliding_window_size": 3,
   "feature_step_size": 10,
   "tensor_arena_size": 30000,
   "minimum_esphome_version": "2024.7.0"
 }
 ```
 
-- **觉得离远一点难唤醒**：调低至 `0.75` – `0.80`。
-- **电视/人声背景偶尔误触发**：调高至 `0.90` – `0.93`。
+- **默认配置说明**：得益于 v2 精修版将硬负样本分数压低至 `0.080` 左右，出厂已将阈值与滑窗调优为 `0.78` / `sliding_window_size: 3`，兼顾极速唤醒与零误触发。
+- **觉得离远一点仍偏严**：可进一步微调至 `0.72` – `0.75`。
+- **电视/人声背景偶尔误触发**：调高至 `0.86` – `0.92`（并可恢复 `sliding_window_size: 5`）。
 
 保存后无需插线，执行无线 OTA 约 30 秒生效：
 
