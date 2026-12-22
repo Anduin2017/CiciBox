@@ -1,0 +1,18 @@
+# ESPHome build & cache artifacts
+esphome/.esphome/
+esphome/secrets.yaml
+.cache/
+
+# Compiled firmware binaries (run ./scripts/compile.sh to generate locally)
+firmware/*.bin
+firmware/*.elf
+firmware/SHA256SUMS
+
+# Backend runtime state & secrets
+backend/.env
+backend/data/
+
+# Python / OS noise
+__pycache__/
+*.py[cod]
+.DS_Store

@@ -1,0 +1,77 @@
+# CiciBox 一键后端参考编排
+# - wyoming-bridge: 本仓库内置的深度定制服务（0 显存 CPU 极速 Matcha-Icefall 中英流式 TTS + 可选上游 STT/TTS 桥接）
+# - wyoming-whisper / lighthappier / homeassistant: 直接拉取成熟的外部开源镜像
+#
+# 使用前：cp .env.example .env && 按需编辑，再运行 docker compose up -d --build
+
+services:
+  # 1. 深度定制的 Wyoming 极速离线 TTS（以及可选 OpenAI 兼容 STT/TTS 桥接）
+  wyoming-bridge:
+    build:
+      context: ./wyoming-bridge
+    container_name: cicibox-wyoming-bridge
+    restart: unless-stopped
+    ports:
+      - "${WYOMING_BRIDGE_PORT:-10400}:10400"
+    environment:
+      WYOMING_HOST: "0.0.0.0"
+      WYOMING_PORT: "10400"
+      # 内置 0 显存本地极速中英 TTS（Matcha-Icefall zh-en，约 0.1s 出声）
+      LOCAL_TTS_VOICE_NAME: "${LOCAL_TTS_VOICE_NAME:-matcha-zh-en}"
+      LOCAL_TTS_THREADS: "${LOCAL_TTS_THREADS:-4}"
+      LOCAL_TTS_SPEED: "${LOCAL_TTS_SPEED:-1.08}"
+      TTS_CLEAN_MARKDOWN: "true"
+      TTS_MAX_CHARS: "${TTS_MAX_CHARS:-1200}"
+      # 可选：若你已有自建的 OpenAI 兼容 WhisperX / ReporterTTS 接口，填入地址即可统一从 10400 端口暴露
+      STT_BASE_URL: "${STT_BASE_URL:-}"
+      STT_API_TOKEN: "${STT_API_TOKEN:-}"
+      STT_MODEL: "${STT_MODEL:-whisperx}"
+      STT_LEVEL: "${STT_LEVEL:-large-v3}"
+      STT_DEFAULT_LANGUAGE: "${STT_DEFAULT_LANGUAGE:-zh}"
+      TTS_BASE_URL: "${TTS_BASE_URL:-}"
+      TTS_API_TOKEN: "${TTS_API_TOKEN:-}"
+      TTS_DEFAULT_VOICE: "${TTS_DEFAULT_VOICE:-matcha-zh-en}"
+    deploy:
+      resources:
+        limits:
+          cpus: "4"
+          memory: 1G
+
+  # 2. 语音转文字（STT）：直接拉取开源 wyoming-faster-whisper（在 HA 中添加 Wyoming 10300 端口即可）
+  #    注：如果你已在 wyoming-bridge 中配置了自建 WhisperX 的 STT_BASE_URL，可按需注释掉此服务。
+  wyoming-whisper:
+    image: rhasspy/wyoming-whisper:latest
+    container_name: cicibox-wyoming-whisper
+    restart: unless-stopped
+    ports:
+      - "${WYOMING_WHISPER_PORT:-10300}:10300"
+    command:
+      - "--model"
+      - "${WHISPER_MODEL:-small}"
+      - "--language"
+      - "${WHISPER_LANGUAGE:-zh}"
+    volumes:
+      - ./data/whisper:/data
+
+  # 3. LightHappier：将 Happier 会话桥接为 OpenAI 兼容 /v1 接口（供 HA Extended OpenAI Conversation 调用）
+  #    上游项目：https://github.com/aiursoftweb/lighthappier
+  lighthappier:
+    image: aiursoft/lighthappier:latest
+    container_name: cicibox-lighthappier
+    restart: unless-stopped
+    ports:
+      - "${LIGHTHAPPIER_PORT:-5000}:5000"
+    volumes:
+      - ./data/lighthappier:/data
+
+  # 4. Home Assistant：设备发现、Assist 语音管线调度、全屋智能家居控制
+  #    注意：host 网络便于自动发现局域网 ESPHome 设备（ESP32-S3-BOX-3）
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:stable
+    container_name: cicibox-homeassistant
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      TZ: "${TZ:-Asia/Shanghai}"
+    volumes:
+      - ./data/homeassistant:/config

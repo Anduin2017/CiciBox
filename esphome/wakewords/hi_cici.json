@@ -1,0 +1,19 @@
+{
+  "type": "micro",
+  "wake_word": "Hi Cici",
+  "author": "Aiursoft Cici",
+  "website": "https://www.aiursoft.com",
+  "model": "hi_cici.tflite",
+  "trained_languages": [
+    "en",
+    "zh"
+  ],
+  "version": 2,
+  "micro": {
+    "probability_cutoff": 0.86,
+    "sliding_window_size": 5,
+    "feature_step_size": 10,
+    "tensor_arena_size": 30000,
+    "minimum_esphome_version": "2024.7.0"
+  }
+}
