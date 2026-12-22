@@ -10,7 +10,7 @@ CiciBox 将乐鑫 **ESP32-S3-BOX-3** 改造成一台 **全本地、零云端录�
 - **不绑定单一智能家居平台**：桌宠语音链路本身**零 Home Assistant 依赖**。只要给你的 Happier AI Agent 配上 Home Assistant API（或其他工具/技能），就能用自然语言控全屋设备、查传感器历史与功耗；就算 Home Assistant 宕机，桌宠依然照常在线，甚至可以对着盒子让 AI 帮你远程修 Home Assistant。
 - **硬件级隐私唤醒**：自研精修的 `"Hi Cici"` 片上唤醒词模型（`microWakeWord` v2，仅 `61 KB`）7×24 运行在 ESP32-S3 芯片本地。待机时**零音频字节离开设备**，机身另带物理静音断麦键。
 - **0 显存极速发声 + 全链路真·流式开口**：内置 `sherpa-onnx` + `Matcha-Icefall zh-en` 的 `WyomingBridge`（纯 CPU **~0.1 秒**单句合成、零显存占用），配合 `CiciBoxGateway` 实现 **LLM SSE 实时分句 → 边合成 → HTTP Chunked 48 kHz FLAC 边下边播**，第一句吐完立刻开口，无需干等全文生成。
-- **可爱桌宠交互**：7 套 `320×240` 满屏无遮挡表情状态机（待机、倾听、思考、说话、计时结束、异常、启动），搭配本地低延迟 `"我在。"` 唤醒应答音与思考呼吸提示音，以及局域网 `/api/stop` 远程秒打断与 `/api/announce` 主动播报接口。
+- **RoboEyes 风格“活眼睛”丝滑动画**：受 [FluxGarage/RoboEyes](https://github.com/FluxGarage/RoboEyes) 启发，纯黑底（`#000000`）霓虹青（`#00F0FF`）**15 FPS 实时程序化矢量变形引擎**——涵盖 7 种情绪（待机随机眨眼与 3D 透视偷瞄、静置 60 秒斜眼皮打瞌睡、竖长椭圆倾听、一大一小好奇思考、弯月笑眼蹦跳说话、倒 V 怒眉异常、微弱息瞳静音），固件体积比静态位图缩减 **62%**（仅 `1.73 MB` / `21.4%` Flash）；搭配本地 `"我在。"` 唤醒应答音与思考提示音，以及局域网 `/api/stop` 远程秒打断与 `/api/announce` 主动播报接口。
 
 ---
 
@@ -18,7 +18,7 @@ CiciBox 将乐鑫 **ESP32-S3-BOX-3** 改造成一台 **全本地、零云端录�
 
 ```mermaid
 flowchart LR
-    BOX["ESP32-S3-BOX-3\n(ESPHome + 片上 Hi Cici 唤醒\n+ 满屏桌宠表情 + 本地提示音)"]
+    BOX["ESP32-S3-BOX-3\n(ESPHome + 片上 Hi Cici 唤醒\n+ 15 FPS RoboEyes 活眼睛 + 本地提示音)"]
     GW["CiciBoxGateway\n(aioesphomeapi :6053\n+ 本地 WebRTC VAD\n+ 实时分句 & 48k FLAC 流 :10401)"]
     STT["语音转文字 (STT)\nwyoming-whisper / 自建 WhisperX"]
     TTS["极速离线 TTS (0 显存)\nWyomingBridge (Matcha-zh-en)"]
@@ -61,8 +61,8 @@ CiciBox/
 ├── LICENSE                         # MIT 开源协议
 ├── README.md                       # 本文件（项目介绍与一键复现指南）
 ├── esphome/                        # ESP32-S3-BOX-3 完整 ESPHome 声明式固件
-│   ├── cici-box3.yaml              # 已调优：Wi-Fi 防卡顿、喇叭 0.80 防爆音、无竞态本地音效、满屏无豆腐块表情
-│   ├── images/                     # 7 张 320×240 桌宠表情 PNG
+│   ├── cici-box3.yaml              # 已调优：纯黑 15 FPS RoboEyes 活眼睛引擎、Wi-Fi 防卡顿、喇叭 0.80 防爆音、无竞态本地音效
+│   ├── images/                     # 7 张 320×240 经典静态表情 PNG（保留作可选参考素材）
 │   ├── sounds/                     # 本地 48kHz 单声道 FLAC 音效（wozai.flac / thinking.flac）
 │   └── wakewords/                  # 自训精修 v2 "Hi Cici" INT8 模型（61 KB）及配置
 ├── scripts/                        # 零本地依赖的容器化编译/刷写/OTA/日志脚本
@@ -166,6 +166,7 @@ curl -X POST http://127.0.0.1:10401/api/announce \
 - **[sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx)** — 高性能本地 ONNX `Matcha-Icefall zh-en` 中英语音合成引擎
 - **[wyoming-faster-whisper](https://github.com/rhasspy/wyoming-faster-whisper)** — 开源 Wyoming 协议本地语音识别服务
 - **[microWakeWord](https://github.com/kahrendt/microWakeWord)** — ESP32 片上 INT8 低功耗唤醒词训练与推理框架
+- **[FluxGarage/RoboEyes](https://github.com/FluxGarage/RoboEyes)** — 纯黑极简流态变形机械眼睛视觉与情绪设计灵感
 - **[Home Assistant](https://github.com/home-assistant/core)** & **[Extended OpenAI Conversation](https://github.com/jekalmin/extended_openai_conversation)** — 可选智能家居后端及 Assist 语音管线兼容方案
 
 ---
@@ -173,6 +174,7 @@ curl -X POST http://127.0.0.1:10401/api/announce \
 ## 后续规划（Roadmap）
 
 - [x] **脱离 Home Assistant 的独立全链路流式网关（`backend/cicibox-gateway/`）**：`aioesphomeapi` 直连 + WebRTC VAD + LLM SSE 实时分句 + Matcha 0 显存 TTS + HTTP Chunked 48 kHz FLAC 首句即播 + 700 ms 尾音防吞字。
+- [x] **纯黑底 15 FPS 丝滑变形 `RoboEyes` 活眼睛引擎**：告别静态贴图，所有情绪通过浮点插值连续形变（眨眼、3D 透视偷瞄、60 秒打瞌睡、说话笑眼蹦跳等），无线 OTA 体积仅 `1.73 MB`（减少 62%）。
 - [ ] **多房间多设备协同 & 房间位置感知**：单个 `CiciBoxGateway` 同时接管多台 BOX-3（如客厅 / 书房 / 卧室），自动为对话附带来源房间上下文（在卧室说“关灯”即默认关卧室灯）、跨设备防“全屋齐声答到”唤醒仲裁、支持定向单房间或全屋广播（`/api/announce`）、以及卧室夜间定时调暗/息屏。
 - [ ] **全双工 + `esp_aec` 语音打断（Barge-In）**：利用 `ES7210` 硬件回环参考通道实现说话过程中喊 `"Hi Cici"` 随时语音打断。
 - [ ] **SENSOR 底座外设接入**：启用套件自带的毫米波存在雷达（人来自动亮屏、人走息屏）、温湿度传感器与红外发射器。

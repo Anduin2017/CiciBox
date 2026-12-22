@@ -211,7 +211,7 @@ media_player:
                   - wait_until:
                       - not:
                           voice_assistant.is_running:
-      # Since VA isn't running, this is user-intiated media playback. Draw the mute display
+      # Since VA isn't running, this is a gateway/user-initiated announcement. Show happy speaking pet!
       - if:
           condition:
             and:
@@ -219,7 +219,9 @@ media_player:
                   voice_assistant.is_running:
               - lambda: return !id(wake_ack_playing);
           then:
-            - lambda: id(voice_assistant_phase) = ${voice_assist_muted_phase_id};
+            - lambda: |-
+                id(pet_last_active_ms) = millis();
+                id(voice_assistant_phase) = ${voice_assist_replying_phase_id};
             - script.execute: draw_display
     on_idle:
       # Since VA isn't running, this is the end of user-intiated media playback. Restart the wake word.
@@ -385,61 +387,7 @@ voice_assistant:
 script:
   - id: draw_display
     then:
-      - if:
-          condition:
-            lambda: return !id(init_in_progress);
-          then:
-            - if:
-                condition:
-                  wifi.connected:
-                then:
-                  - if:
-                      condition:
-                        api.connected:
-                      then:
-                        - lambda: |
-                            switch(id(voice_assistant_phase)) {
-                              case ${voice_assist_listening_phase_id}:
-                                id(s3_box_lcd).show_page(listening_page);
-                                id(s3_box_lcd).update();
-                                break;
-                              case ${voice_assist_thinking_phase_id}:
-                                id(s3_box_lcd).show_page(thinking_page);
-                                id(s3_box_lcd).update();
-                                break;
-                              case ${voice_assist_replying_phase_id}:
-                                id(s3_box_lcd).show_page(replying_page);
-                                id(s3_box_lcd).update();
-                                break;
-                              case ${voice_assist_error_phase_id}:
-                                id(s3_box_lcd).show_page(error_page);
-                                id(s3_box_lcd).update();
-                                break;
-                              case ${voice_assist_muted_phase_id}:
-                                id(s3_box_lcd).show_page(muted_page);
-                                id(s3_box_lcd).update();
-                                break;
-                              case ${voice_assist_not_ready_phase_id}:
-                                id(s3_box_lcd).show_page(no_ha_page);
-                                id(s3_box_lcd).update();
-                                break;
-                              case ${voice_assist_timer_finished_phase_id}:
-                                id(s3_box_lcd).show_page(timer_finished_page);
-                                id(s3_box_lcd).update();
-                                break;
-                              default:
-                                id(s3_box_lcd).show_page(idle_page);
-                                id(s3_box_lcd).update();
-                            }
-                      else:
-                        - display.page.show: no_ha_page
-                        - component.update: s3_box_lcd
-                else:
-                  - display.page.show: no_wifi_page
-                  - component.update: s3_box_lcd
-          else:
-            - display.page.show: initializing_page
-            - component.update: s3_box_lcd
+      - component.update: s3_box_lcd
 
   - id: fetch_first_active_timer
     then:
@@ -701,81 +649,280 @@ globals:
   - id: global_is_timer
     type: bool
     restore_value: false
+  # Authentic FluxGarage RoboEyes smooth-morphing state (single unified tweened engine)
+  - id: re_x
+    type: float
+    restore_value: false
+    initial_value: "0.0f"
+  - id: re_y
+    type: float
+    restore_value: false
+    initial_value: "0.0f"
+  - id: re_tx
+    type: float
+    restore_value: false
+    initial_value: "0.0f"
+  - id: re_ty
+    type: float
+    restore_value: false
+    initial_value: "0.0f"
+  - id: re_wL
+    type: float
+    restore_value: false
+    initial_value: "80.0f"
+  - id: re_hL
+    type: float
+    restore_value: false
+    initial_value: "12.0f"
+  - id: re_rL
+    type: float
+    restore_value: false
+    initial_value: "6.0f"
+  - id: re_wR
+    type: float
+    restore_value: false
+    initial_value: "80.0f"
+  - id: re_hR
+    type: float
+    restore_value: false
+    initial_value: "12.0f"
+  - id: re_rR
+    type: float
+    restore_value: false
+    initial_value: "6.0f"
+  - id: re_tired
+    type: float
+    restore_value: false
+    initial_value: "0.0f"
+  - id: re_angry
+    type: float
+    restore_value: false
+    initial_value: "0.0f"
+  - id: re_happy
+    type: float
+    restore_value: false
+    initial_value: "0.0f"
+  - id: pet_next_gaze_ms
+    type: uint32_t
+    restore_value: false
+    initial_value: "3500"
+  - id: pet_blink_start_ms
+    type: uint32_t
+    restore_value: false
+    initial_value: "0"
+  - id: pet_next_blink_ms
+    type: uint32_t
+    restore_value: false
+    initial_value: "2800"
+  - id: pet_double_blink
+    type: bool
+    restore_value: false
+    initial_value: "false"
+  - id: pet_last_active_ms
+    type: uint32_t
+    restore_value: false
+    initial_value: "0"
+  - id: pet_last_phase
+    type: int
+    restore_value: false
+    initial_value: "0"
+  - id: pet_dim_eye
+    type: bool
+    restore_value: false
+    initial_value: "false"
 
-image:
-  - platform: file
-    file: ${error_illustration_file}
-    id: casita_error
-    resize: 320x240
-    type: RGB
-    transparency: alpha_channel
-  - platform: file
-    file: ${idle_illustration_file}
-    id: casita_idle
-    resize: 320x240
-    type: RGB
-    transparency: alpha_channel
-  - platform: file
-    file: ${listening_illustration_file}
-    id: casita_listening
-    resize: 320x240
-    type: RGB
-    transparency: alpha_channel
-  - platform: file
-    file: ${thinking_illustration_file}
-    id: casita_thinking
-    resize: 320x240
-    type: RGB
-    transparency: alpha_channel
-  - platform: file
-    file: ${replying_illustration_file}
-    id: casita_replying
-    resize: 320x240
-    type: RGB
-    transparency: alpha_channel
-  - platform: file
-    file: ${timer_finished_illustration_file}
-    id: casita_timer_finished
-    resize: 320x240
-    type: RGB
-    transparency: alpha_channel
-  - platform: file
-    file: ${loading_illustration_file}
-    id: casita_initializing
-    resize: 320x240
-    type: RGB
-    transparency: alpha_channel
-  - platform: file
-    file: https://github.com/esphome/wake-word-voice-assistants/raw/main/error_box_illustrations/error-no-wifi.png
-    id: error_no_wifi
-    resize: 320x240
-    type: RGB
-    transparency: alpha_channel
-  - platform: file
-    file: https://github.com/esphome/wake-word-voice-assistants/raw/main/error_box_illustrations/error-no-ha.png
-    id: error_no_ha
-    resize: 320x240
-    type: RGB
-    transparency: alpha_channel
+interval:
+  - interval: 66ms
+    then:
+      - lambda: |-
+          uint32_t now = millis();
+          float t = now * 0.001f;
+          int phase = id(voice_assistant_phase);
+          if (phase != id(pet_last_phase)) {
+            id(pet_last_phase) = phase;
+            if (phase != ${voice_assist_idle_phase_id}) {
+              id(pet_last_active_ms) = now;
+              id(pet_blink_start_ms) = 0;
+            }
+          }
+
+          bool wifi_ok = wifi::global_wifi_component->is_connected();
+          bool api_ok = api::global_api_server->is_connected();
+
+          // Compute RoboEyes targets per state (matching all 7 classic FluxGarage RoboEyes moods)
+          float twL = 82.0f, thL = 86.0f, trL = 24.0f;
+          float twR = 82.0f, thR = 86.0f, trR = 24.0f;
+          float tx = 0.0f, ty = 0.0f;
+          float ttired = 0.0f, tangry = 0.0f, thappy = 0.0f;
+          bool dim = false;
+          bool force_redraw = false;
+
+          if (id(init_in_progress)) {
+            float open = 0.5f + 0.5f * sinf(t * 3.0f);
+            twL = twR = 80.0f;
+            thL = thR = 14.0f + open * 66.0f;
+            trL = trR = 12.0f + open * 14.0f;
+            force_redraw = true;
+          } else if (!wifi_ok) {
+            twL = twR = 78.0f;
+            thL = thR = 32.0f;
+            trL = trR = 16.0f;
+            dim = (((now / 500UL) % 2) == 1);
+            force_redraw = true;
+          } else if (!api_ok) {
+            twL = twR = 76.0f;
+            thL = thR = 64.0f;
+            trL = trR = 22.0f;
+            tx = sinf(t * 2.2f) * 28.0f;
+            dim = true;
+            force_redraw = true;
+          } else if (phase == ${voice_assist_listening_phase_id}) {
+            // Middle-left RoboEyes: tall, bright, alert listening capsules
+            float pulse = sinf(t * 6.5f) * 3.5f;
+            twL = twR = 74.0f;
+            thL = thR = 108.0f + pulse;
+            trL = trR = 32.0f;
+            ty = -4.0f + sinf(t * 5.0f) * 3.0f;
+            force_redraw = true;
+          } else if (phase == ${voice_assist_thinking_phase_id}) {
+            // Bottom-right RoboEyes: asymmetric square + round curious/confused scanning eyes
+            twL = 84.0f; thL = 84.0f; trL = 18.0f;
+            twR = 78.0f; thR = 78.0f; trR = 39.0f;
+            tx = sinf(t * 3.0f) * 32.0f;
+            ty = -8.0f + cosf(t * 6.0f) * 4.0f;
+            force_redraw = true;
+          } else if (phase == ${voice_assist_replying_phase_id}) {
+            // Top-right RoboEyes: smiling crescent-bottom eyes with joyful talking bounce
+            twL = twR = 82.0f;
+            thL = thR = 88.0f;
+            trL = trR = 28.0f;
+            thappy = 1.0f;
+            ty = sinf(t * 13.0f) * 5.0f + sinf(t * 21.0f) * 2.5f;
+            force_redraw = true;
+          } else if (phase == ${voice_assist_error_phase_id}) {
+            // Top-center RoboEyes: sharp V-cut angry/alert eyes with slight tremble
+            twL = twR = 80.0f;
+            thL = thR = 92.0f;
+            trL = trR = 24.0f;
+            tangry = 1.0f;
+            tx = sinf(t * 36.0f) * 5.0f;
+            force_redraw = true;
+          } else if (phase == ${voice_assist_timer_finished_phase_id}) {
+            twL = twR = 82.0f;
+            thL = thR = 92.0f;
+            trL = trR = 28.0f;
+            thappy = 1.0f;
+            ty = -fabsf(sinf(t * 10.0f)) * 14.0f;
+            force_redraw = true;
+          } else if (phase == ${voice_assist_muted_phase_id}) {
+            // Bottom-center RoboEyes: calm low resting capsules, dim for dark rooms
+            twL = twR = 84.0f;
+            thL = thR = 26.0f;
+            trL = trR = 13.0f;
+            dim = true;
+          } else {
+            // Idle: awake blinking + curious 3D perspective glances; sleepy diagonal lids after 60s
+            bool sleepy = (now - id(pet_last_active_ms)) > 60000UL;
+            if (sleepy) {
+              // Top-left RoboEyes: outer diagonal tired/sleepy eyelids + gentle breathing
+              twL = twR = 78.0f;
+              thL = thR = 84.0f;
+              trL = trR = 26.0f;
+              ttired = 1.0f;
+              tx = 0.0f;
+              ty = 4.0f + sinf(t * 1.8f) * 3.0f;
+              // Slow lazy blink every 5-8s
+              if (id(pet_blink_start_ms) == 0 && now >= id(pet_next_blink_ms)) {
+                id(pet_blink_start_ms) = now;
+                id(pet_double_blink) = false;
+              } else if (id(pet_blink_start_ms) > 0) {
+                uint32_t el = now - id(pet_blink_start_ms);
+                if (el < 200UL) thL = thR = 8.0f;
+                else if (el >= 360UL) {
+                  id(pet_blink_start_ms) = 0;
+                  id(pet_next_blink_ms) = now + 5000UL + (esp_random() % 3500UL);
+                }
+                force_redraw = true;
+              }
+              if ((now % 264UL) < 66UL) force_redraw = true;
+            } else {
+              // Autonomous glance targets
+              if (now >= id(pet_next_gaze_ms)) {
+                uint32_t r = esp_random() % 8;
+                if (r == 0) { id(re_tx) = -28.0f; id(re_ty) = -4.0f; }
+                else if (r == 1) { id(re_tx) = 28.0f; id(re_ty) = -4.0f; }
+                else if (r == 2) { id(re_tx) = -20.0f; id(re_ty) = -14.0f; }
+                else if (r == 3) { id(re_tx) = 20.0f; id(re_ty) = -14.0f; }
+                else if (r == 4) { id(re_tx) = 0.0f; id(re_ty) = 10.0f; }
+                else { id(re_tx) = 0.0f; id(re_ty) = 0.0f; }
+                id(pet_next_gaze_ms) = now + 2800UL + (esp_random() % 3600UL);
+              }
+              tx = id(re_tx);
+              ty = id(re_ty);
+
+              // Signature RoboEyes 3D curiosity: eye on the side we look toward grows taller!
+              if (tx < -10.0f) {
+                thL = 98.0f; thR = 80.0f;
+              } else if (tx > 10.0f) {
+                thL = 80.0f; thR = 98.0f;
+              } else {
+                thL = 86.0f; thR = 86.0f;
+              }
+
+              // Natural blink + occasional double-blink
+              if (id(pet_blink_start_ms) == 0 && now >= id(pet_next_blink_ms)) {
+                id(pet_blink_start_ms) = now;
+                id(pet_double_blink) = ((esp_random() % 5) == 0);
+              } else if (id(pet_blink_start_ms) > 0) {
+                uint32_t el = now - id(pet_blink_start_ms);
+                uint32_t dur = id(pet_double_blink) ? 460UL : 220UL;
+                uint32_t local_el = (id(pet_double_blink) && el >= 240UL) ? (el - 240UL) : el;
+                if (local_el < 110UL) {
+                  thL = thR = 6.0f;
+                  trL = trR = 3.0f;
+                }
+                if (el >= dur) {
+                  id(pet_blink_start_ms) = 0;
+                  id(pet_next_blink_ms) = now + 2600UL + (esp_random() % 3400UL);
+                }
+                force_redraw = true;
+              }
+            }
+          }
+
+          // Liquid RoboEyes tweening (smooth exponential interpolation)
+          auto step_f = [&](float &cur, float tgt, float alpha) -> bool {
+            float d = tgt - cur;
+            if (fabsf(d) < 0.35f) {
+              if (cur != tgt) { cur = tgt; return true; }
+              return false;
+            }
+            cur += d * alpha;
+            return true;
+          };
+
+          bool moved = false;
+          moved |= step_f(id(re_x), tx, 0.35f);
+          moved |= step_f(id(re_y), ty, 0.35f);
+          moved |= step_f(id(re_wL), twL, 0.38f);
+          moved |= step_f(id(re_hL), thL, 0.45f);
+          moved |= step_f(id(re_rL), trL, 0.38f);
+          moved |= step_f(id(re_wR), twR, 0.38f);
+          moved |= step_f(id(re_hR), thR, 0.45f);
+          moved |= step_f(id(re_rR), trR, 0.38f);
+          moved |= step_f(id(re_tired), ttired, 0.30f);
+          moved |= step_f(id(re_angry), tangry, 0.35f);
+          moved |= step_f(id(re_happy), thappy, 0.35f);
+          if (id(pet_dim_eye) != dim) {
+            id(pet_dim_eye) = dim;
+            moved = true;
+          }
+
+          if (moved || force_redraw) {
+            id(s3_box_lcd).update();
+          }
 
 font:
-  - file:
-      type: gfonts
-      family: ${font_family}
-      weight: 300
-      italic: true
-    id: font_request
-    size: 15
-    glyphsets:
-      - ${font_glyphsets}
-  - file:
-      type: gfonts
-      family: ${font_family}
-      weight: 300
-    id: font_response
-    size: 15
-    glyphsets:
-      - ${font_glyphsets}
   - file:
       type: gfonts
       family: ${font_family}
@@ -788,41 +935,34 @@ font:
 text_sensor:
   - id: text_request
     platform: template
-    on_value:
-      lambda: |-
-        if(id(text_request).state.length()>32) {
-          std::string name = id(text_request).state.c_str();
-          std::string truncated = esphome::str_truncate(name.c_str(),31);
-          id(text_request).state = (truncated+"...").c_str();
-        }
-
   - id: text_response
     platform: template
-    on_value:
-      lambda: |-
-        if(id(text_response).state.length()>32) {
-          std::string name = id(text_response).state.c_str();
-          std::string truncated = esphome::str_truncate(name.c_str(),31);
-          id(text_response).state = (truncated+"...").c_str();
-        }
 
 color:
   - id: idle_color
-    hex: ${idle_illustration_background_color}
+    hex: "000000"
   - id: listening_color
-    hex: ${listening_illustration_background_color}
+    hex: "000000"
   - id: thinking_color
-    hex: ${thinking_illustration_background_color}
+    hex: "000000"
   - id: replying_color
-    hex: ${replying_illustration_background_color}
+    hex: "000000"
   - id: loading_color
-    hex: ${loading_illustration_background_color}
+    hex: "000000"
   - id: error_color
-    hex: ${error_illustration_background_color}
+    hex: "000000"
   - id: active_timer_color
     hex: "26ed3a"
   - id: paused_timer_color
     hex: "3b89e3"
+  - id: robo_bg
+    hex: "000000"
+  - id: robo_cyan
+    hex: "00F0FF"
+  - id: robo_glow
+    hex: "003846"
+  - id: robo_dim
+    hex: "005F6B"
 
 spi:
   - id: spi_bus
@@ -841,48 +981,83 @@ display:
       number: 48
       inverted: true
     update_interval: never
-    pages:
-      - id: idle_page
-        lambda: |-
-          it.fill(id(idle_color));
-          it.image((it.get_width() / 2), (it.get_height() / 2), id(casita_idle), ImageAlign::CENTER);
-          id(draw_timer_timeline).execute();
-          id(draw_active_timer_widget).execute();
-      - id: listening_page
-        lambda: |-
-          it.fill(id(listening_color));
-          it.image((it.get_width() / 2), (it.get_height() / 2), id(casita_listening), ImageAlign::CENTER);
-          id(draw_timer_timeline).execute();
-      - id: thinking_page
-        lambda: |-
-          it.fill(id(thinking_color));
-          it.image((it.get_width() / 2), (it.get_height() / 2), id(casita_thinking), ImageAlign::CENTER);
-          id(draw_timer_timeline).execute();
-      - id: replying_page
-        lambda: |-
-          it.fill(id(replying_color));
-          it.image((it.get_width() / 2), (it.get_height() / 2), id(casita_replying), ImageAlign::CENTER);
-          id(draw_timer_timeline).execute();
-      - id: timer_finished_page
-        lambda: |-
-          it.fill(id(idle_color));
-          it.image((it.get_width() / 2), (it.get_height() / 2), id(casita_timer_finished), ImageAlign::CENTER);
-      - id: error_page
-        lambda: |-
-          it.fill(id(error_color));
-          it.image((it.get_width() / 2), (it.get_height() / 2), id(casita_error), ImageAlign::CENTER);
-      - id: no_ha_page
-        lambda: |-
-          it.image((it.get_width() / 2), (it.get_height() / 2), id(error_no_ha), ImageAlign::CENTER);
-      - id: no_wifi_page
-        lambda: |-
-          it.image((it.get_width() / 2), (it.get_height() / 2), id(error_no_wifi), ImageAlign::CENTER);
-      - id: initializing_page
-        lambda: |-
-          it.fill(id(loading_color));
-          it.image((it.get_width() / 2), (it.get_height() / 2), id(casita_initializing), ImageAlign::CENTER);
-      - id: muted_page
-        lambda: |-
-          it.fill(Color::BLACK);
-          id(draw_timer_timeline).execute();
-          id(draw_active_timer_widget).execute();
+    lambda: |-
+      auto draw_rrect = [&](int cx, int cy, int w, int h, int r, Color col) {
+        if (w <= 0 || h <= 0) return;
+        if (r > w / 2) r = w / 2;
+        if (r > h / 2) r = h / 2;
+        int x0 = cx - w / 2;
+        int y0 = cy - h / 2;
+        it.filled_rectangle(x0 + r, y0, w - 2 * r, h, col);
+        it.filled_rectangle(x0, y0 + r, w, h - 2 * r, col);
+        if (r > 0) {
+          it.filled_circle(x0 + r, y0 + r, r, col);
+          it.filled_circle(x0 + w - r - 1, y0 + r, r, col);
+          it.filled_circle(x0 + r, y0 + h - r - 1, r, col);
+          it.filled_circle(x0 + w - r - 1, y0 + h - r - 1, r, col);
+        }
+      };
+
+      it.fill(id(robo_bg));
+
+      int gx = (int)roundf(id(re_x));
+      int gy = (int)roundf(id(re_y));
+      int wL = (int)roundf(id(re_wL));
+      int hL = (int)roundf(id(re_hL));
+      int rL = (int)roundf(id(re_rL));
+      int wR = (int)roundf(id(re_wR));
+      int hR = (int)roundf(id(re_hR));
+      int rR = (int)roundf(id(re_rR));
+
+      int lx = 99 + gx;
+      int rx = 221 + gx;
+      int cy = 120 + gy;
+
+      Color eye_col = id(pet_dim_eye) ? id(robo_dim) : id(robo_cyan);
+
+      // Subtle neon outer halo (only when bright)
+      if (!id(pet_dim_eye) && hL >= 14) {
+        draw_rrect(lx, cy, wL + 10, hL + 10, rL + 4, id(robo_glow));
+        draw_rrect(rx, cy, wR + 10, hR + 10, rR + 4, id(robo_glow));
+      }
+
+      // Pure RoboEyes neon cyan silhouettes
+      draw_rrect(lx, cy, wL, hL, rL, eye_col);
+      draw_rrect(rx, cy, wR, hR, rR, eye_col);
+
+      // 1. Tired / Sleepy upper-outer diagonal eyelids (top-left of RoboEyes chart)
+      if (id(re_tired) > 0.03f && hL > 16) {
+        int cutL = (int)roundf(id(re_tired) * (hL * 0.50f));
+        int cutR = (int)roundf(id(re_tired) * (hR * 0.50f));
+        int xL0 = lx - wL / 2 - 6, yL0 = cy - hL / 2 - 6;
+        int xR0 = rx - wR / 2 - 6, yR0 = cy - hR / 2 - 6;
+        it.filled_triangle(xL0, yL0, xL0 + wL + 12, yL0, xL0, yL0 + cutL + 6, id(robo_bg));
+        it.filled_triangle(xR0, yR0, xR0 + wR + 12, yR0, xR0 + wR + 12, yR0 + cutR + 6, id(robo_bg));
+      }
+
+      // 2. Angry / Error upper-inner V-cut eyelids (top-center of RoboEyes chart)
+      if (id(re_angry) > 0.03f && hL > 16) {
+        int cutL = (int)roundf(id(re_angry) * (hL * 0.52f));
+        int cutR = (int)roundf(id(re_angry) * (hR * 0.52f));
+        int xL0 = lx - wL / 2 - 6, yL0 = cy - hL / 2 - 6;
+        int xR0 = rx - wR / 2 - 6, yR0 = cy - hR / 2 - 6;
+        it.filled_triangle(xL0, yL0, xL0 + wL + 12, yL0, xL0 + wL + 12, yL0 + cutL + 6, id(robo_bg));
+        it.filled_triangle(xR0, yR0, xR0 + wR + 12, yR0, xR0, yR0 + cutR + 6, id(robo_bg));
+      }
+
+      // 3. Happy / Speaking upward-curved underside mask (top-right of RoboEyes chart)
+      if (id(re_happy) > 0.03f && hL > 20) {
+        int liftL = (int)roundf(id(re_happy) * (hL * 0.34f));
+        int liftR = (int)roundf(id(re_happy) * (hR * 0.34f));
+        int radL = (int)roundf(wL * 0.62f);
+        int radR = (int)roundf(wR * 0.62f);
+        it.filled_circle(lx, cy + hL / 2 + radL - liftL, radL, id(robo_bg));
+        it.filled_circle(rx, cy + hR / 2 + radR - liftR, radR, id(robo_bg));
+        it.filled_rectangle(lx - wL / 2 - 8, cy + hL / 2 + 2, wL + 16, 40, id(robo_bg));
+        it.filled_rectangle(rx - wR / 2 - 8, cy + hR / 2 + 2, wR + 16, 40, id(robo_bg));
+      }
+
+      id(draw_timer_timeline).execute();
+      if (id(voice_assistant_phase) == ${voice_assist_idle_phase_id} || id(voice_assistant_phase) == ${voice_assist_muted_phase_id}) {
+        id(draw_active_timer_widget).execute();
+      }
