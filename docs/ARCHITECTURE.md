@@ -15,7 +15,7 @@ sequenceDiagram
 
     Note over BOX: 7×24 纯片上待机（microWakeWord INT8, 61KB）<br/>零音频字节离开设备
     User->>BOX: "Hi Cici" / "嗨西西"
-    BOX->>BOX: 停止监听、释放 I2S、本地播 wozai.flac ("我在。")<br/>屏幕切【倾听】表情
+    BOX->>BOX: 停止监听、释放 I2S、本地播 wake_ding.flac (~180ms 清脆双音)<br/>并发切【倾听】RoboEyes 竖眸
     User->>BOX: 提出问题或下达指令
     BOX->>GW: API_AUDIO 上传 16kHz 16-bit PCM 流
     GW->>GW: 本地 WebRTC VAD 检测到说完停顿 (~900ms)

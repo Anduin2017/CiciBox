@@ -2,20 +2,6 @@
 substitutions:
   name: cici-box-3
   friendly_name: Cici Box 3
-  loading_illustration_file: images/loading.png
-  idle_illustration_file: images/idle.png
-  listening_illustration_file: images/listening.png
-  thinking_illustration_file: images/thinking.png
-  replying_illustration_file: images/replying.png
-  error_illustration_file: images/error.png
-  timer_finished_illustration_file: images/timer_finished.png
-
-  loading_illustration_background_color: "090F1D"
-  idle_illustration_background_color: "090F1D"
-  listening_illustration_background_color: "090F1D"
-  thinking_illustration_background_color: "090F1D"
-  replying_illustration_background_color: "090F1D"
-  error_illustration_background_color: "090F1D"
 
   voice_assist_idle_phase_id: "1"
   voice_assist_listening_phase_id: "2"
@@ -174,7 +160,7 @@ speaker:
     bits_per_sample: 16bit
     channel: left
     audio_dac: es8311_dac
-    buffer_duration: 500ms
+    buffer_duration: 250ms
 
 media_player:
   - platform: speaker
@@ -193,7 +179,7 @@ media_player:
       - id: timer_finished_sound
         file: https://github.com/esphome/home-assistant-voice-pe/raw/dev/sounds/timer_finished.flac
       - id: wozai_sound
-        file: sounds/wozai.flac
+        file: sounds/wake_ding.flac
       - id: thinking_sound
         file: sounds/thinking.flac
     on_announcement:
@@ -244,22 +230,24 @@ micro_wake_word:
     - model: okay_nabu
       id: okay_nabu
   on_wake_word_detected:
-    - lambda: id(wake_ack_playing) = true;
+    - lambda: |-
+        id(wake_ack_playing) = true;
+        id(pet_last_active_ms) = millis();
+        id(voice_assistant_phase) = ${voice_assist_listening_phase_id};
     - micro_wake_word.stop:
-    - lambda: id(voice_assistant_phase) = ${voice_assist_listening_phase_id};
-    - script.execute: draw_display
     - wait_until:
         condition:
           - not:
               microphone.is_capturing:
-        timeout: 500ms
+        timeout: 300ms
     - media_player.speaker.play_on_device_media_file:
         media_file: wozai_sound
         announcement: true
+    - script.execute: draw_display
     - wait_until:
         condition:
           - media_player.is_announcing:
-        timeout: 1s
+        timeout: 600ms
     - wait_until:
         condition:
           - and:
@@ -267,7 +255,7 @@ micro_wake_word:
                   media_player.is_announcing:
               - not:
                   speaker.is_playing:
-        timeout: 3s
+        timeout: 1500ms
     - lambda: id(wake_ack_playing) = false;
     - voice_assistant.start:
         wake_word: !lambda return wake_word;
@@ -756,6 +744,7 @@ interval:
           float ttired = 0.0f, tangry = 0.0f, thappy = 0.0f;
           bool dim = false;
           bool force_redraw = false;
+          bool throttle_sleepy = false;
 
           if (id(init_in_progress)) {
             float open = 0.5f + 0.5f * sinf(t * 3.0f);
@@ -843,8 +832,10 @@ interval:
                   id(pet_next_blink_ms) = now + 5000UL + (esp_random() % 3500UL);
                 }
                 force_redraw = true;
+              } else if (id(re_tired) > 0.96f) {
+                // Once settled into sleepy breathing, refresh at ~5 FPS to keep main loop free for instant wake
+                throttle_sleepy = ((now % 200UL) >= 66UL);
               }
-              if ((now % 264UL) < 66UL) force_redraw = true;
             } else {
               // Autonomous glance targets
               if (now >= id(pet_next_gaze_ms)) {
@@ -918,7 +909,7 @@ interval:
             moved = true;
           }
 
-          if (moved || force_redraw) {
+          if (!throttle_sleepy && (moved || force_redraw)) {
             id(s3_box_lcd).update();
           }
 

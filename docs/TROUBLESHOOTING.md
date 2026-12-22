@@ -1,6 +1,6 @@
 # 踩坑排障全记录（Troubleshooting）
 
-把一块 `ESP32-S3-BOX-3` 打磨到“稳定连网、不卡顿、不爆音、秒应答、不断句、不乱码”，我们在真实硬件上踩过 8 个非常有代表性的坑。全部记录在此，帮你省下几天排查时间。
+把一块 `ESP32-S3-BOX-3` 打磨到“稳定连网、不卡顿、不爆音、秒应答、不断句、不吞字”，我们在真实硬件上踩过 11 个非常有代表性的坑。全部记录在此，帮你省下几天排查时间。
 
 ---
 
@@ -22,7 +22,7 @@
 - **根因**：ESPHome 默认开启 `wifi: power_save_mode: LIGHT`。实测 Ping 盒子会出现周期性的 **`121–129 ms` 抖动尖峰**，把默认的 `100 ms` 音频 DMA 缓冲区瞬间饿空，造成爆裂/卡顿。
 - **解决**（已固化在 `esphome/cici-box3.yaml`）：
   1. 关闭 Wi-Fi 省电：`wifi: power_save_mode: NONE`（实测 Ping 立刻从 `125 ms` 降到稳定 **`3.5–8 ms`**，0% 丢包）；
-  2. 加大音频与媒体缓冲：`box_speaker: buffer_duration: 500ms`，`speaker_media_player: buffer_size: 2000000`（充分利用 16 MB PSRAM）。
+  2. 加大音频与媒体缓冲：`box_speaker: buffer_duration: 250ms`（兼顾 30× 局域网延迟冗余与唤醒后快速排空开麦），`speaker_media_player: buffer_size: 2000000`（充分利用 16 MB PSRAM）。
 
 ---
 
@@ -50,7 +50,7 @@
 - **现象**：思考和回复界面上下各有一条白框，里面显示的全是竖长条豆腐块，还挡住了桌宠的头顶和下巴；日志里不断刷 `[W][font:205]: Codepoint ... not found`。
 - **根因**：ESPHome 上游 BOX-3 模板只内嵌了拉丁英文字体 `Figtree`（`GF_Latin_Core`），不含任何汉字字形；并且它按 31 **字节** 截断文本，还会把 UTF-8 中文从中间劈开。
 - **解决**（已固化在 `esphome/cici-box3.yaml`）：
-  - 2.4 寸屏（`320×240`）原本一行也显示不下完整句子，直接从 `thinking_page` 和 `replying_page` 移除上下两行白框文字栏，换来**满屏无遮挡的桌宠表情**，同时彻底消灭字形缺失警告。
+  - 2.4 寸屏（`320×240`）原本一行也显示不下完整句子，直接移除上下两行白框文字栏，随后进一步升级为纯黑底 **15 FPS `RoboEyes` 实时程序化矢量活眼睛引擎**（彻底告别静态 PNG 与缺字警告，同时固件体积缩减 62% 至 `1.71 MB`）。
   - 若确实需要显示中文，可在 `font:` 中嵌入精简 3500 常用汉字 TTF（BOX-3 有 16 MB Flash 空间足够）并将截断改为 UTF-8 字符边界安全截断。
 
 ---
@@ -97,4 +97,18 @@
   1. `Matcha-Icefall` 输出极为紧凑，最后一个音节后仅保留 ~100ms 尾部静音；
   2. 为消除 Wi-Fi 抖动卡顿，固件中 `box_speaker: buffer_duration` 设为 `500ms`；ESPHome `speaker_media_player` 在解码器读到流末尾（EOF）切回 `IDLE` 时，会在 I2S DMA 缓冲尾部提前停播约 `400–500ms`——刚好对应中文末尾 1–2 个字。
 - **解决**（已内置在 `backend/cicibox-gateway/gateway.py`）：
-  - 在每段完整音频流结束前自动追加 **`700ms` 数字静音尾垫**（环境变量 `STREAM_TRAILING_SILENCE_MS`，默认 `700`）。首句起播零额外延迟，且即便硬件 DMA 尾部提前截断 `500ms`，切掉的也只是纯静音，最后一个字完整响亮。
+  - 在每段完整音频流结束前自动追加 **`700ms` 数字静音尾垫**（环境变量 `STREAM_TRAILING_SILENCE_MS`，默认 `700`）。首句起播零额外延迟，且即便硬件 DMA 尾部提前截断，切掉的也只是纯静音，最后一个字完整响亮。
+
+---
+
+## 坑 11：喊完 `"Hi Cici"` 唤醒反应慢半拍（前后多出 0.6–0.7 秒死区）
+
+- **现象**：喊完 `"Hi Cici"` 后，耳朵要等半秒多才听见应答声，听完应答声又要等半秒多才真正开始录后面的问题。
+- **实测定位**：
+  1. 早期 TTS 生成的 `"我在。"` 音频（`wozai.flac`，全长 `1018.7 ms`）**开头藏了 `236.6 ms` 纯静音、结尾藏了 `298.4 ms` 纯静音**；
+  2. `hi_cici.json` 默认 `sliding_window_size: 5` + `probability_cutoff: 0.86` 略保守（v2 模型硬负样本已压到 `0.080`，余量很大）；
+  3. 唤醒回调先同步刷了一整帧 SPI 屏幕（~35 ms）才播提示音，加上 `box_speaker: buffer_duration: 500ms` 拉长了播完开麦前的等待，且打瞌睡态 15 FPS 重绘占用主循环。
+- **解决**（已全部固化在固件中）：
+  1. 切换为 Teams 风格 **~180 ms 极速清脆双音 `wake_ding.flac`**（总长 `280 ms`，前静音压至 **`2.2 ms`**）；
+  2. `hi_cici.json` 调优为 `sliding_window_size: 3` + `probability_cutoff: 0.78`；
+  3. `box_speaker: buffer_duration` 由 `500ms` 优化至 `250ms`（在 `power_save_mode: NONE` 下依然稳如磐石且排空快一倍），唤醒后**先发播音命令再并发刷屏**，并将打瞌睡态呼吸降为 ~5 FPS 释放主循环。
