@@ -172,7 +172,8 @@ curl -X POST http://127.0.0.1:10401/api/announce \
 
 ## 后续规划（Roadmap）
 
-- [x] **脱离 Home Assistant 的独立全链路流式网关（`backend/cicibox-gateway/`）**：`aioesphomeapi` 直连 + WebRTC VAD + LLM SSE 实时分句 + Matcha 0 显存 TTS + HTTP Chunked 48 kHz FLAC 首句即播。
+- [x] **脱离 Home Assistant 的独立全链路流式网关（`backend/cicibox-gateway/`）**：`aioesphomeapi` 直连 + WebRTC VAD + LLM SSE 实时分句 + Matcha 0 显存 TTS + HTTP Chunked 48 kHz FLAC 首句即播 + 700 ms 尾音防吞字。
+- [ ] **多房间多设备协同 & 房间位置感知**：单个 `CiciBoxGateway` 同时接管多台 BOX-3（如客厅 / 书房 / 卧室），自动为对话附带来源房间上下文（在卧室说“关灯”即默认关卧室灯）、跨设备防“全屋齐声答到”唤醒仲裁、支持定向单房间或全屋广播（`/api/announce`）、以及卧室夜间定时调暗/息屏。
 - [ ] **全双工 + `esp_aec` 语音打断（Barge-In）**：利用 `ES7210` 硬件回环参考通道实现说话过程中喊 `"Hi Cici"` 随时语音打断。
 - [ ] **SENSOR 底座外设接入**：启用套件自带的毫米波存在雷达（人来自动亮屏、人走息屏）、温湿度传感器与红外发射器。
 
