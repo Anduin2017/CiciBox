@@ -78,7 +78,7 @@ CiciBox/
 └── docs/
     ├── ARCHITECTURE.md             # 端到端流式架构、双模式对比与延迟拆解
     ├── WAKEWORD_TRAINING.md        # "Hi Cici" 自定义片上唤醒词训练与压测报告
-    └── TROUBLESHOOTING.md          # 真实落地 9 大硬核踩坑与根治方案
+    └── TROUBLESHOOTING.md          # 真实落地 10 大硬核踩坑与根治方案
 ```
 
 ---
@@ -153,7 +153,7 @@ curl -X POST http://127.0.0.1:10401/api/announce \
 
 ## 踩坑总结与进阶文档
 
-- **[踩坑排障全记录（TROUBLESHOOTING.md）](docs/TROUBLESHOOTING.md)**：涵盖扁底座仅供电、Wi-Fi 省电卡顿、喇叭 `0.80` 破音、I2S 音效竞态、中文字幕豆腐块、CPU TTS 选型实测、长回复流式截断、以及直连网关 48 kHz FLAC 转码等 **9 个真实问题与根治方案**。
+- **[踩坑排障全记录（TROUBLESHOOTING.md）](docs/TROUBLESHOOTING.md)**：涵盖扁底座仅供电、Wi-Fi 省电卡顿、喇叭 `0.80` 破音、I2S 音效竞态、中文字幕豆腐块、CPU TTS 选型实测、长回复流式截断、48 kHz FLAC 流式转码、以及 `700 ms` 尾音防吞字等 **10 个真实问题与根治方案**。
 - **[自定义唤醒词训练报告（WAKEWORD_TRAINING.md）](docs/WAKEWORD_TRAINING.md)**：如何用纯 CPU 训出 `0/23` 硬负样本误触发的专属 `microWakeWord` v2 模型。
 - **[系统架构详解（ARCHITECTURE.md）](docs/ARCHITECTURE.md)**：端到端流式时序图、TTS 选型实测对比及双模式切换说明。
 

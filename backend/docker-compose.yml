@@ -31,6 +31,7 @@ services:
       LLM_API_KEY: "${CICIBOX_LLM_API_KEY:-}"
       LLM_MODEL: "${CICIBOX_LLM_MODEL:-default}"
       ENABLE_STREAMING_TTS: "true"
+      STREAM_TRAILING_SILENCE_MS: "${STREAM_TRAILING_SILENCE_MS:-700}"
       DEFAULT_VOLUME: "0.95"
     depends_on:
       - wyoming-bridge
