@@ -9,7 +9,8 @@ CiciBox 将乐鑫 **ESP32-S3-BOX-3** 改造成一台 **全本地、零云端录�
 - **代替小爱同学**：告别云端轮询、误唤醒抢答与智障回复；接入 [Home Assistant](https://www.home-assistant.io/) 即可用自然语言控制全屋米家/HomeKit/Zigbee 设备。
 - **真正有“大脑”**：通过 [LightHappier](https://github.com/aiursoftweb/lighthappier) 接入 [Happier](https://github.com/happier-dev/happier) 智能体会话——不仅能拉窗帘、查全屋功耗和传感器历史，还能陪你聊技术、查资料、干运维活。
 - **硬件级隐私**：自研精修的 `"Hi Cici"` 片上唤醒词模型（`microWakeWord` v2，仅 `61 KB`）7×24 运行在 ESP32-S3 芯片本地。待机时**零音频字节离开设备**，机身还带物理静音断麦键。
-- **0 显存极速发声**：内置基于 `sherpa-onnx` + `Matcha-Icefall zh-en` 的流式 `WyomingBridge`，纯 CPU 即可实现 **~0.1 秒首句出声**、零显存占用、长句按标点分句流式播报。
+- **0 显存极速发声 + 全链路真·流式开口**：内置基于 `sherpa-onnx` + `Matcha-Icefall zh-en` 的流式 `WyomingBridge`（纯 CPU **~0.1 秒**出声、零显存占用），配合独立网关 `CiciBoxGateway` 支持 **LLM SSE 实时分句 → 边合成 → HTTP Chunked 48 kHz FLAC 边下边播**，第一句吐出立刻开口！
+- **双模式可选（HA 管线 / 独立直连网关）**：既可以走 Home Assistant 原生 Assist 管线，也可以启用本仓库自带的 **`CiciBoxGateway` 独立流式网关**——**就算 Home Assistant 彻底宕机，墙上的小盒子依然照常在线，甚至能帮你远程修 HA**。
 - **可爱桌宠交互**：7 套 `320×240` 满屏表情状态机（待机、倾听、思考、说话、计时结束、异常、启动），搭配本地低延迟 `"我在。"` 唤醒应答音与思考呼吸提示音。
 
 ---
@@ -70,9 +71,10 @@ CiciBox/
 │   ├── ota-update.sh               # 无线 OTA 增量更新（~30 秒生效）
 │   └── logs.sh                     # 串口或无线实时日志排查
 ├── backend/
-│   ├── docker-compose.yml          # 一键拉起全套后端（本地构建 WyomingBridge + 拉取外部开源镜像）
+│   ├── docker-compose.yml          # 一键拉起全套后端（支持默认 HA 模式与 --profile direct 独立流式直连模式）
 │   ├── .env.example                # 环境变量模板
-│   └── wyoming-bridge/             # 深度定制的 Wyoming 极速 TTS/STT 桥接服务快照（纯 CPU 0 显存）
+│   ├── wyoming-bridge/             # 深度定制的 Wyoming 极速 TTS/STT 桥接服务快照（纯 CPU 0 显存）
+│   └── cicibox-gateway/            # 脱离 HA 的独立全链路流式语音网关（aioesphomeapi + VAD + 实时分句 FLAC 流）
 └── docs/
     ├── ARCHITECTURE.md             # 端到端架构与延迟拆解
     ├── WAKEWORD_TRAINING.md        # "Hi Cici" 自定义片上唤醒词训练与压测报告
@@ -179,9 +181,9 @@ cd CiciBox
 
 ## 后续规划（Roadmap）
 
-- [ ] **Proart / 服务端直连模式（脱离 HA 中转）**：利用官方 `aioesphomeapi` 在后端直接接管 BOX-3 的 `6053` 端口，让 AI 语音桌宠与 Home Assistant 故障完全隔离，HA 仅在控家时按需调用。
+- [x] **服务端独立直连网关 + 全链路流式开口（已落地 `backend/cicibox-gateway/`）**：基于 `aioesphomeapi` 直接接管 BOX-3 的 `6053` 端口，彻底解耦 Home Assistant，支持 LLM SSE → 实时分句 → Matcha TTS → HTTP Chunked 48 kHz FLAC 首句即播，并提供 `/api/stop`、`/api/announce`、`/api/volume` 控制接口。
+- [ ] **全双工 + `esp_aec` 语音打断（Barge-In）**：利用 `ES7210` 硬件回环通道实现说话过程中喊 `"Hi Cici"` 随时语音打断。
 - [ ] **SENSOR 底座外设接入**：启用套件自带的毫米波存在雷达（人来自动亮屏、人走息屏）、温湿度传感器与红外发射器。
-- [ ] **更丰富的桌宠情绪与动画**：结合对话情感或工具执行状态展示更多动态表情。
 
 ---
 
