@@ -2,8 +2,8 @@
 FROM python:3.12-slim
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates curl bzip2 tar \
-    && pip install --no-cache-dir sherpa-onnx numpy \
+      ca-certificates curl bzip2 tar ffmpeg \
+    && pip install --no-cache-dir sherpa-onnx numpy edge-tts \
     && install -d -m 0755 /opt/matcha-tts \
     && curl -fsSL "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/matcha-icefall-zh-en.tar.bz2" \
        | tar -xj -C /opt/matcha-tts \
@@ -20,7 +20,14 @@ ENV PYTHONUNBUFFERED=1 \
     LOCAL_TTS_VOCODER=/opt/matcha-tts/vocos-16khz-univ.onnx \
     LOCAL_TTS_VOICE_NAME=matcha-zh-en \
     LOCAL_TTS_THREADS=4 \
-    LOCAL_TTS_SPEED=1.08
+    LOCAL_TTS_SPEED=1.08 \
+    EDGE_TTS_ENABLED=true \
+    EDGE_TTS_VOICE_NAME=edge-xiaoyi \
+    EDGE_TTS_MS_VOICE=zh-CN-XiaoyiNeural \
+    EDGE_TTS_RATE=+6% \
+    EDGE_TTS_FIRST_CHUNK_TIMEOUT_SECONDS=4.0 \
+    EDGE_TTS_TOTAL_TIMEOUT_SECONDS=10.0 \
+    EDGE_TTS_COOLDOWN_SECONDS=14400
 
 RUN install -d -m 0755 /app
 WORKDIR /app
