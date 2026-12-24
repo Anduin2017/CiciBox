@@ -839,35 +839,36 @@ interval:
             ty = -fabsf(sinf(t * 10.0f)) * 14.0f;
             force_redraw = true;
           } else if (phase == ${voice_assist_muted_phase_id}) {
-            // Bottom-center RoboEyes: calm low resting capsules, dim for dark rooms
-            twL = twR = 84.0f;
-            thL = thR = 26.0f;
-            trL = trR = 13.0f;
-            dim = true;
+            // Top-left RoboEyes: outer diagonal downcast eyelids when muted
+            twL = twR = 78.0f;
+            thL = thR = 84.0f;
+            trL = trR = 26.0f;
+            ttired = 1.0f;
+            ty = 4.0f;
           } else {
-            // Idle: awake blinking + curious 3D perspective glances; sleepy diagonal lids after 60s
+            // Idle: awake blinking + curious 3D perspective glances; dim resting capsules after 60s
             bool sleepy = (now - id(pet_last_active_ms)) > 60000UL;
             if (sleepy) {
-              // Top-left RoboEyes: outer diagonal tired/sleepy eyelids + gentle breathing
-              twL = twR = 78.0f;
-              thL = thR = 84.0f;
-              trL = trR = 26.0f;
-              ttired = 1.0f;
+              // Bottom-center RoboEyes: calm low resting capsules, dim for dark rooms + gentle breathing
+              twL = twR = 84.0f;
+              thL = thR = 26.0f;
+              trL = trR = 13.0f;
+              dim = true;
               tx = 0.0f;
-              ty = 4.0f + sinf(t * 1.8f) * 3.0f;
+              ty = 4.0f + sinf(t * 1.8f) * 2.5f;
               // Slow lazy blink every 5-8s
               if (id(pet_blink_start_ms) == 0 && now >= id(pet_next_blink_ms)) {
                 id(pet_blink_start_ms) = now;
                 id(pet_double_blink) = false;
               } else if (id(pet_blink_start_ms) > 0) {
                 uint32_t el = now - id(pet_blink_start_ms);
-                if (el < 200UL) thL = thR = 8.0f;
+                if (el < 200UL) thL = thR = 6.0f;
                 else if (el >= 360UL) {
                   id(pet_blink_start_ms) = 0;
                   id(pet_next_blink_ms) = now + 5000UL + (esp_random() % 3500UL);
                 }
                 force_redraw = true;
-              } else if (id(re_tired) > 0.96f) {
+              } else if (id(re_hL) < 30.0f) {
                 // Once settled into sleepy breathing, refresh at ~5 FPS to keep main loop free for instant wake
                 throttle_sleepy = ((now % 200UL) >= 66UL);
               }
