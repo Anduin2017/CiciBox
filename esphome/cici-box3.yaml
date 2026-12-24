@@ -285,23 +285,37 @@ voice_assistant:
           - not:
               microphone.is_capturing:
         timeout: 500ms
-    - media_player.speaker.play_on_device_media_file:
-        media_file: thinking_sound
-        announcement: true
+    - if:
+        condition:
+          and:
+            - voice_assistant.is_running:
+            - lambda: return id(voice_assistant_phase) == ${voice_assist_thinking_phase_id};
+        then:
+          - media_player.speaker.play_on_device_media_file:
+              media_file: thinking_sound
+              announcement: true
   on_stt_end:
     - text_sensor.template.publish:
         id: text_request
         state: !lambda return x;
     - script.execute: draw_display
   on_tts_start:
+    - lambda: id(voice_assistant_phase) = ${voice_assist_replying_phase_id};
     - media_player.stop:
         announcement: true
     - text_sensor.template.publish:
         id: text_response
         state: !lambda return x;
-    - lambda: id(voice_assistant_phase) = ${voice_assist_replying_phase_id};
     - script.execute: draw_display
   on_end:
+    # If we never reached replying (e.g. empty STT/LLM reply), cut off any thinking hum immediately
+    - if:
+        condition:
+          lambda: return id(voice_assistant_phase) == ${voice_assist_thinking_phase_id};
+        then:
+          - script.execute: set_idle_or_mute_phase
+          - media_player.stop:
+              announcement: true
     # Wait a short amount of time to see if an announcement starts
     - wait_until:
         condition:
@@ -335,9 +349,9 @@ voice_assistant:
         condition:
           lambda: return !id(init_in_progress);
         then:
+          - lambda: id(voice_assistant_phase) = ${voice_assist_error_phase_id};
           - media_player.stop:
               announcement: true
-          - lambda: id(voice_assistant_phase) = ${voice_assist_error_phase_id};
           - script.execute: draw_display
           - delay: 1s
           - if:
@@ -354,8 +368,10 @@ voice_assistant:
     - script.execute: set_idle_or_mute_phase
     - script.execute: draw_display
   on_client_disconnected:
-    - script.execute: stop_wake_word
     - lambda: id(voice_assistant_phase) = ${voice_assist_not_ready_phase_id};
+    - media_player.stop:
+        announcement: true
+    - script.execute: stop_wake_word
     - script.execute: draw_display
   on_timer_started:
     - script.execute: draw_display
@@ -720,6 +736,25 @@ globals:
     initial_value: "false"
 
 interval:
+  # Deadlock-proof stateless thinking hum loop (no sticky REPEAT_ONE flag!)
+  - interval: 500ms
+    then:
+      - if:
+          condition:
+            and:
+              - lambda: return id(voice_assistant_phase) == ${voice_assist_thinking_phase_id};
+              - voice_assistant.is_running:
+              - not:
+                  microphone.is_capturing:
+              - not:
+                  media_player.is_announcing:
+              - not:
+                  speaker.is_playing:
+          then:
+            - media_player.speaker.play_on_device_media_file:
+                media_file: thinking_sound
+                announcement: true
+
   - interval: 66ms
     then:
       - lambda: |-
