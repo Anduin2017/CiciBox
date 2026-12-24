@@ -64,11 +64,12 @@ CiciBox/
 │   ├── cici-box3.yaml              # 已调优：纯黑 15 FPS RoboEyes 活眼睛引擎、Wi-Fi 防卡顿、喇叭 0.80 防爆音、250ms 低延迟缓冲与并发唤醒音效
 │   ├── sounds/                     # 本地 48kHz 单声道 FLAC 音效（默认 wake_ding.flac 极速双音 / thinking.flac / 可选 wozai.flac）
 │   └── wakewords/                  # 自训精修 v2 "Hi Cici" INT8 模型（61 KB，sliding_window_size=3, cutoff=0.78）
-├── scripts/                        # 零本地依赖的容器化编译/刷写/OTA/日志脚本
+├── scripts/                        # 零本地依赖的编译/刷写/OTA/日志与一键播报 CLI 工具
 │   ├── compile.sh                  # 编译固件并生成 SHA256SUMS
 │   ├── flash-usb.sh                # USB-C 一键首刷（自动识别 /dev/ttyACM*）
 │   ├── ota-update.sh               # 无线 OTA 增量更新（~30 秒生效）
-│   └── logs.sh                     # 串口或无线实时日志排查
+│   ├── logs.sh                     # 串口或无线实时日志排查
+│   └── cici-box                    # 零依赖 Python CLI：一键流式播报（say）、查状态（status）、打断（stop）、调音量（volume）
 ├── backend/
 │   ├── docker-compose.yml          # 一键拉起全套后端（默认独立流式网关模式；加 --profile ha 可选拉起 HA）
 │   ├── .env.example                # 环境变量模板
@@ -137,12 +138,29 @@ curl -X POST http://127.0.0.1:10401/api/announce \
   -d '{"stream":true,"text":"你好，我是你的桌面 AI 小宠物西西！现在喊我试试看吧。"}'
 ```
 
-### 第 4 步：开喊对话 & 常用控制
+### 第 4 步：开喊对话 & 命令行一键控制（`scripts/cici-box`）
 
 对着盒子喊 **`Hi Cici`**（或 **`嗨西西`**）→ 盒子立刻“叮！”一声清脆双音响应、眼睛亮起倾听姿态 → 说出你的问题或指令，第一句生成好就会立刻开口播报！
 
-- **远程一键打断闭嘴**：`curl -X POST http://<主机IP>:10401/api/stop`
-- **远程调音量**：`curl -X POST http://<主机IP>:10401/api/volume -H "Content-Type: application/json" -d '{"volume":0.95}'`
+仓库内置了零依赖的 Python 命令行工具 **`scripts/cici-box`**（可软链到 `~/.local/bin/cici-box` 全局使用，非常适合接入 Cron、监控告警或 AI Agent 让小盒子随时主动开口）：
+
+```bash
+# 指定网关地址（本机默认 http://127.0.0.1:10401；若启用了控制口令可另设 CICIBOX_API_TOKEN）
+export CICIBOX_GATEWAY_URL="http://<主机IP>:10401"
+
+# 一键流式主动播报（自动清理 Markdown 与符号；传入 `-` 可从标准输入读入多行长文）
+./scripts/cici-box say "服务器构建全部通过，可以下班啦！"
+printf '%s' "多行播报内容..." | ./scripts/cici-box say -
+
+# 强制走纯离线音色播报 / 查看盒子在线状态 / 远程秒打断 / 调音量
+./scripts/cici-box say --voice matcha-zh-en "纯离线本地播报测试"
+./scripts/cici-box status
+./scripts/cici-box stop
+./scripts/cici-box volume 0.95
+```
+
+> 若你在隔离容器内运行且无法直连局域网网关，可额外配置 `CICIBOX_SSH_RELAY=user@lan-host`（及可选 `CICIBOX_SSH_KEY`），`cici-box` 会在直连超时后自动经 SSH stdin JSON 透明转发。
+
 - **无线 OTA 升级固件**（改表情或唤醒阈值后无需拔线）：`./scripts/ota-update.sh <BOX3的局域网IP>`
 - **查看实时日志**：`./scripts/logs.sh <BOX3的局域网IP 或 /dev/ttyACM0>`
 
