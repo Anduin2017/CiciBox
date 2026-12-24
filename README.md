@@ -10,7 +10,7 @@ CiciBox 将乐鑫 **ESP32-S3-BOX-3** 改造成一台 **全本地、零云端录�
 - **不绑定单一智能家居平台**：桌宠语音链路本身**零 Home Assistant 依赖**。只要给你的 Happier AI Agent 配上 Home Assistant API（或其他工具/技能），就能用自然语言控全屋设备、查传感器历史与功耗；就算 Home Assistant 宕机，桌宠依然照常在线，甚至可以对着盒子让 AI 帮你远程修 Home Assistant。
 - **硬件级隐私唤醒**：自研精修的 `"Hi Cici"` 片上唤醒词模型（`microWakeWord` v2，仅 `61 KB`）7×24 运行在 ESP32-S3 芯片本地。待机时**零音频字节离开设备**，机身另带物理静音断麦键。
 - **0 显存本地兜底 + 社区接口顺手提质 + 全链路真·流式开口**：内置 `sherpa-onnx` + `Matcha-Icefall zh-en` 作为纯本地离线基座（纯 CPU **~0.1 秒**单句合成、0 显存、内置驼峰/缩写防吞词规整）；同时提供可选的 `edge-xiaoyi` 熔断增强模式——如果社区逆向的免费 Edge Read Aloud 接口（`edge-tts`）恰好可用，就顺手借它把中英混读音质拉满；一旦超时（首包 `>4s`）、断网或失效，**当句立刻拉黑外网 4 小时**并无缝回落纯本地 `Matcha-zh-en`，绝不形成硬依赖。配合 `CiciBoxGateway` 实现 **LLM SSE 实时分句 → 边合成 → HTTP Chunked 48 kHz FLAC 边下边播**。
-- **RoboEyes 风格“活眼睛”丝滑动画**：受 [FluxGarage/RoboEyes](https://github.com/FluxGarage/RoboEyes) 启发，告别静态 PNG 贴图，纯黑底（`#000000`）霓虹青（`#00F0FF`）**15 FPS 实时程序化矢量变形引擎**——涵盖 7 种情绪（待机随机眨眼与 3D 透视偷瞄、静置 60 秒斜眼皮打瞌睡、竖长椭圆倾听、一大一小好奇思考、弯月笑眼蹦跳说话、倒 V 怒眉异常、微弱息瞳静音），固件体积缩减 **62%**（仅 `1.71 MB` / `21.1%` Flash）；搭配 Teams 风格 **~180 ms 极速清脆双音唤醒提示音（前静音仅 `2.2 ms`）** 与思考提示音，以及局域网 `/api/stop` 远程秒打断与 `/api/announce` 主动播报接口。
+- **RoboEyes 风格“活眼睛”丝滑动画**：受 [FluxGarage/RoboEyes](https://github.com/FluxGarage/RoboEyes) 启发，告别静态 PNG 贴图，纯黑底（`#000000`）霓虹青（`#00F0FF`）**15 FPS 实时程序化矢量变形引擎**——涵盖 7 种情绪（待机随机眨眼与 3D 透视偷瞄、静置 60 秒暗青微光息瞳打瞌睡、竖长椭圆倾听、一大一小好奇思考、弯月笑眼蹦跳说话、倒 V 怒眉异常、低垂斜眼皮静音），固件体积缩减 **62%**（仅 `1.71 MB` / `21.1%` Flash）；搭配 Teams 风格 **~180 ms 极速清脆双音唤醒提示音（前静音仅 `2.2 ms`）** 与思考提示音，以及局域网 `/api/stop` 远程秒打断与 `/api/announce` 主动播报接口。
 
 ---
 
